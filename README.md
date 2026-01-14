@@ -55,7 +55,7 @@ Certifique-se de ter as credenciais da AWS configuradas em seu ambiente com uma 
   terraform apply
 ```
 
-Com a infraestrutura provisionada, o teste pode ser feito verificando se os nodes subiram corretamente. Para isso, via CLI, com a identidade utilizada para o provisionamento, rode os seguintes comandos:
+Com a infraestrutura provisionada, um teste pode ser feito para verificar o funcionamento mínimo. Para isso, via CLI, com a identidade utilizada para o provisionamento, rode os seguintes comandos:
 
 ``` bash
   # para se autenticar ao cluster
@@ -65,4 +65,12 @@ Com a infraestrutura provisionada, o teste pode ser feito verificando se os node
 
   # verificar nodes
   kubectl get nodes
+
+  # criar um Pod simples para teste
+  kubectl run pod-teste \
+  --image=nginx \
+  --restart=Never
+
+  # verificar se o pod foi criado com sucesso
+  kubectl get pods
 ```
