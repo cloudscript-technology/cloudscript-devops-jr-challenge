@@ -1,159 +1,68 @@
 # CloudScript Technology DevOps Challenge
 
-## 👋 Introdução
+## Introdução
 
-Obrigado pelo interesse em participar do processo seletivo da **CloudScript Technology**!
+Esse projeto é uma implementação do desafio para a vaga de Jr DevOps Engineer da CloudScript. Para tal, foram utilizados Amazon Web Services (AWS) e Terraform para o provisionamento de uma VPC customizada e um cluster Amazon Elastic Kubernetes Service (EKS) minimamente funcional.
 
-A **CloudScript Technology** é uma empresa especializada em **Platform Engineering**, com foco em **arquitetura de aplicações Cloud-Native em nível empresarial**. Atuamos ajudando organizações a **desenhar, operar e escalar plataformas modernas em nuvem**, priorizando **segurança, eficiência e automação**.
+## Arquitetura
 
-Este desafio foi elaborado para avaliar, de forma **prática e acessível**, os conceitos fundamentais de **DevOps**, **Infraestrutura como Código (IaC)** e **AWS**, considerando um perfil **DevOps Júnior**.
+O desenho a seguir busca representar a arquitetura utilizada na AWS para satisfazer os requisitos mínimos esperados do desafio, seguindo boas práticas de alta disponibilidade com o uso de mais de uma Zona de Disponibilidade (AZ).
 
-> ⚠️ **Importante:** não se preocupe caso não consiga resolver todos os pontos do desafio. Nosso objetivo é entender **seu raciocínio**, **organização do código** e **clareza na documentação das decisões**.
+- 1 VPC com CIDR customizado
+- 4 subnets divididas em públicas e privadas, sendo 2 por AZ
+- Internet Gateway para permitir acesso externo
+- NAT Gateway para as subnets privadas, permitindo comunicação externa com segurança
+- Cluster EKS com um Node Group gerenciado composto por no mínimo uma e no máximo duas instâncias EC2 
 
-No mais, divirta-se e boa sorte no desafio! 🚀
+A quantidade de recursos provisionados foi pensada para gerar baixo custo durante os testes do desafio
 
+![Diagrama de arquitetura do projeto](./diagrama_aws.png)
 
+## Estrutura do projeto
 
-## 🎯 Objetivo do Desafio
+- `provider.tf`: responsável pelo provider a ser utilizado pelo Terraform
+- `backend.tf`: responsável pelo backend do Terraform
+- `eks.tf`: responsável pelo provisionamento do cluster e o node group
+- `network.tf`: responsável pelo provisionamento de rede (como VPC, subnets, gateways, tabelas de roteamento, etc)
+- `outputs.tf`: responsável por gerar outputs relativos ao provisionamento ao final do processo
+- `variables.tf`: contém as variáveis utilizadas pelos módulos
 
-Criar uma infraestrutura básica na AWS, utilizando **Terraform ou Terragrunt**, capaz de provisionar:
+## Como executar e testar
 
-- Uma **VPC customizada**
-- Um **cluster Amazon EKS funcional**
+Para executar o Terraform, é necessário inicialmente criar um bucket S3 para o armazenamento do `terraform.tfstate`. Isso pode ser feito de maneira manual no console da AWS ou via CLI.
 
-O foco do desafio **não é complexidade extrema**, mas sim:
-- Boas práticas
-- Organização
-- Clareza na implementação e documentação
+- **Manualmente**: crie um bucket chamado `tfstate-cloudscript-challenge` em `us-east-1`
 
+- **Via CLI**:
 
-## 🧪 O que deve ser feito
+``` bash
+  aws s3api create-bucket \
+  --bucket tfstate-cloudscript-challenge \
+  --region us-east-1
+```
 
-1. Faça um **fork** deste repositório  
-2. Implemente a infraestrutura solicitada via IaC
-3. Envie uma **Pull Request (PR)** contendo:
+Certifique-se de ter as credenciais da AWS configuradas em seu ambiente com uma identidade com as permissões necessárias. Em seguida, rode os seguintes comandos no terminal:
 
-   - Código Terraform funcional
-   - Um `README.md` explicando:
-     - Suas decisões técnicas
-     - Como o projeto foi estruturado
-     - Quais dificuldades encontrou
-   - Um **desenho/diagrama da arquitetura** (imagem ou link) explicando os serviços utilizados
+``` bash
+  terraform init
 
-4. Faça **commits ao longo do processo** (evite apenas um commit final)
+  # verificar se não há erros de configuração
+  terraform validate
 
-> Queremos entender seu **raciocínio**, não apenas o resultado final 🙂
+  # validar a infraestrutura a ser provisionada
+  terraform plan
 
-## ⏱️ Tempo estimado
+  terraform apply
+```
 
-Tempo estimado para execução: **3 a 5 horas**.
+Com a infraestrutura provisionada, o teste pode ser feito verificando se os nodes subiram corretamente. Para isso, via CLI, com a identidade utilizada para o provisionamento, rode os seguintes comandos:
 
-## 🛠️ Requisitos Técnicos
+``` bash
+  # para se autenticar ao cluster
+  aws eks update-kubeconfig \
+    --region us-east-1 \
+    --name cluster-cloudscript-challenge
 
-- AWS Provider
-- Uso de **modules** é bem-vindo (inclusive módulos públicos)
-- Código organizado, legível e reutilizável
-- Uso de **tags** nos recursos AWS
-
-## 🗄️ Estado do Terraform
-
-Não é obrigatório configurar backend remoto para o Terraform.  
-Caso não utilize, descreva no README como essa configuração seria feita em um ambiente real.
-
-## 🏗️ Infraestrutura mínima esperada
-
-### VPC
-- CIDR customizado
-- Subnets públicas e/ou privadas
-
-### Cluster EKS
-- Node Group (managed ou auto-managed)
-- Configuração básica para funcionamento do cluster
-
-## 📖 Documentação (README do candidato)
-
-No `README.md` do seu fork, inclua:
-
-- Visão geral da solução
-- Explicação da arquitetura
-- Como executar o Terraform (`init`, `plan`, `apply`)
-- Decisões técnicas tomadas
-- Pontos de melhoria identificados
-
----
-
-## 🧠 Para a entrevista
-
-Prepare anotações pessoais contendo:
-
-- Melhorias que você faria na infraestrutura
-- O que adicionaria em um cenário real de produção
-- Pontos relacionados a:
-  - Segurança
-  - Observabilidade
-  - Escalabilidade
-
-> ⚠️ **Não inclua essas anotações na Pull Request.**  
-> Elas serão discutidas durante a entrevista.
-
----
-
-## 📤 Entrega
-- Certifique-se de que a **Pull Request esteja aberta**
-
----
-
-## 💰 Custos de AWS
-
-Para a realização deste desafio, **não é necessário manter os recursos provisionados ativos**. A criação da infraestrutura pode ser realizada exclusivamente para fins de validação técnica, devendo os recursos ser removidos após a conclusão do teste.
-
-A **CloudScript Technology** não se responsabiliza, nem realiza reembolso, por quaisquer custos, tarifas ou encargos eventualmente gerados na conta AWS de titularidade do candidato durante a execução do desafio. Ao participar do processo seletivo, o candidato declara estar ciente e de acordo com estas condições.
-
-Recomenda-se que o candidato:
-- Utilize uma conta AWS pessoal ou destinada a testes
-- Execute `terraform destroy` ao finalizar a validação
-- Monitore o faturamento da AWS durante a execução
-
-
-## 📊 Critérios de Avaliação
-
-O desafio será avaliado com base em:
-
-- Organização e estrutura do código
-- Clareza e qualidade da documentação
-- Uso de boas práticas de IaC
-- Entendimento básico de AWS e EKS
-- Capacidade de justificar decisões técnicas
-
-## 🚫 Fora do escopo
-
-Os itens abaixo **não são obrigatórios** para este desafio:
-
-- Deploy de aplicações no EKS
-- Configuração de CI/CD
-- Observabilidade avançada
-- Hardening completo de segurança
-- Ambientes múltiplos (staging/produção)
-
-
-## 🔗 Referências
-
-Os links abaixo podem ser utilizados como apoio durante o desenvolvimento do desafio:
-
-https://conventionalcommits.org
-
-https://github.com/terraform-docs/terraform-docs
-
-https://developer.hashicorp.com/terraform/cli/commands/validate
-
-https://github.com/terraform-linters/tflint
-
-https://github.com/aquasecurity/tfsec
-
-https://terragrunt.gruntwork.io
-
-## 💬 Considerações finais
-
-Este desafio não é sobre acertar tudo, mas sobre mostrar seu processo de aprendizado, organização e comunicação técnica.
-
-Boa sorte e esperamos conversar com você em breve! 🚀
+  # verificar nodes
+  kubectl get nodes
+```
