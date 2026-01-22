@@ -150,7 +150,7 @@ terraform init -reconfigure
 
 ## Pontos de melhoria (roadmap)
 - **State remoto + lock** (S3 + DynamoDB) e segregação por ambiente.
-- **Estruturar ambientes** (ex.: `environments/dev`, `environments/prod` ou workspaces), já que a pasta `environments/` existe mas ainda não está integrada.
+- **Estruturar ambientes** (ex.: `environments/dev`, `environments/prod` ou workspaces).
 - **Alta disponibilidade de NAT**: `one_nat_gateway_per_az = true` para eliminar SPOF (maior custo).
 - **Acesso ao cluster**: adicionar solução de acesso (bastion, SSM Session Manager, Client VPN) e documentação de `kubectl`/`aws eks update-kubeconfig`.
 - **Políticas/controles**:
