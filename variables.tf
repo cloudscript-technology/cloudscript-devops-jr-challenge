@@ -53,3 +53,9 @@ variable "eks_managed_node_groups" {
     }
   }
 }
+
+variable "eks_access_entries" {
+  description = "Map of IAM principals to grant EKS access"
+  type        = any
+  default     = {}
+}

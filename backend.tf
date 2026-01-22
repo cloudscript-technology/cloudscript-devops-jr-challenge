@@ -2,7 +2,7 @@
 # terraform {
 #   backend "s3" {
 #     bucket = "cloudscript-devops-jr-challenge" (Bucket precisa estar criado na AWS)
-#     key    = "terraform.tfstate" (Arquivo terraform.tfstate como vai ficar criado dentro do bucket)
+#     key    = "terraform.tfstate" (Arquivo terraform.tfstate, como vai ficar criado dentro do bucket)
 #     region = "us-east-1"
 #   }
 # }
