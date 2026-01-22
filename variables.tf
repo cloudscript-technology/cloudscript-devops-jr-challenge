@@ -31,3 +31,25 @@ variable "cluster_name" {
   type        = string
   default     = "core-eks"
 }
+
+
+variable "kubernetes_version" {
+  description = "Kubernetes version for EKS"
+  type        = string
+  default     = "1.34"
+}
+
+variable "eks_managed_node_groups" {
+  description = "Map of EKS managed node groups configuration"
+  type        = any
+  default = {
+    default = {
+      instance_types = ["a1.medium"]
+      min_size       = 1
+      max_size       = 2
+      desired_size   = 1
+      capacity_type  = "SPOT"
+      ami_type       = "AL2_x86_64"
+    }
+  }
+}

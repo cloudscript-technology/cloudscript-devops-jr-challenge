@@ -15,7 +15,7 @@ locals {
 
 
 module "vpc" {
-  source  = "terraform-aws-modules/vpc/aws"
+  source  = "terraform-aws-modules/vpc/aws" # Fonte do módulo VPC da AWS
   version = "~> 5.8" # Define a versão do módulo para que não seja "latest", assim caso haja uma atualização do módulo, não quebraria a infraestrutura terraform.
 
   name = "${var.project_name}-${var.environment}-vpc"
