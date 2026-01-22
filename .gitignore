@@ -4,3 +4,4 @@
 *.terraform.lock.info
 .terraform/
 *.tfvars
+.terraform.lock.hcl

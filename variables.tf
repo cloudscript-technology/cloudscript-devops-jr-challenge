@@ -25,3 +25,9 @@ variable "az_count" {
   type        = number
   default     = 3
 }
+
+variable "cluster_name" {
+  description = "EKS cluster name"
+  type        = string
+  default     = "core-eks"
+}
