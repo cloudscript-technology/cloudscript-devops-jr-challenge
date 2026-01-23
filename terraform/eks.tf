@@ -12,7 +12,7 @@ module "eks" {
 
   eks_managed_node_groups = {
     main = {
-      name = "${var.cluster_name}-node-group"
+      name = "${var.cluster_name}-nodes"
 
       instance_types = var.node_instance_types
 

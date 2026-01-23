@@ -43,7 +43,7 @@ variable "private_subnet_cidrs" {
 variable "cluster_name" {
   description = "Nome do Cluster EKS"
   type        = string
-  default     = "cloudscript-eks-cluster"
+  default     = "cloudscript-eks"
 }
 
 variable "cluster_version" {
