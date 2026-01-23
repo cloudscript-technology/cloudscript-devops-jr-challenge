@@ -49,7 +49,7 @@ variable "cluster_name" {
 variable "cluster_version" {
   description = "versão do cluster Kubernetes"
   type        = string
-  default     = "1.28"
+  default     = "1.31"
 }
 
 variable "node_group_desired_size" {
