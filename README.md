@@ -1,159 +1,208 @@
-# CloudScript Technology DevOps Challenge
+# CloudScript Technology - Desafio DevOps Júnior
 
-## 👋 Introdução
+Infraestrutura como código para provisionamento de VPC customizada e cluster Amazon EKS utilizando Terraform.
 
-Obrigado pelo interesse em participar do processo seletivo da **CloudScript Technology**!
+## Sobre o Projeto
 
-A **CloudScript Technology** é uma empresa especializada em **Platform Engineering**, com foco em **arquitetura de aplicações Cloud-Native em nível empresarial**. Atuamos ajudando organizações a **desenhar, operar e escalar plataformas modernas em nuvem**, priorizando **segurança, eficiência e automação**.
+O projeto implementa uma infraestrutura completa na AWS contendo:
 
-Este desafio foi elaborado para avaliar, de forma **prática e acessível**, os conceitos fundamentais de **DevOps**, **Infraestrutura como Código (IaC)** e **AWS**, considerando um perfil **DevOps Júnior**.
+- VPC customizada com subnets públicas e privadas
+- Cluster Amazon EKS com managed node group
+- NAT Gateway para acesso à internet dos nodes
+- Configuração multi-AZ para alta disponibilidade
 
-> ⚠️ **Importante:** não se preocupe caso não consiga resolver todos os pontos do desafio. Nosso objetivo é entender **seu raciocínio**, **organização do código** e **clareza na documentação das decisões**.
+##  Tecnologias
 
-No mais, divirta-se e boa sorte no desafio! 🚀
+- **Terraform** >= 1.0
+- **AWS Provider** ~> 5.0
+- **Módulos da comunidade:**
+  - terraform-aws-modules/vpc/aws
+  - terraform-aws-modules/eks/aws
+
+##  Estrutura do Projeto
+```
+terraform/
+├── versions.tf      # Versões do Terraform e providers
+├── providers.tf     # Configuração AWS + tags
+├── variables.tf     # Variáveis configuráveis
+├── outputs.tf       # Informações de saída
+├── main.tf          # Documentação
+├── vpc.tf           # Recursos de rede
+└── eks.tf           # Cluster EKS
+```
+
+##  Pré-requisitos
+
+- Terraform instalado (>= 1.0)
+- AWS CLI configurado com credenciais válidas
+- kubectl instalado
+
+##  Como Executar
+```bash
+# Clone o repositório
+git clone https://github.com/cloudscript-technology/cloudscript-devops-jr-challenge.git 
+cd cloudscript-devops-challenge/terraform
+
+# Inicializar Terraform
+terraform init
+
+# Validar configuração
+terraform validate
+
+# Ver o que será criado
+terraform plan
+
+# Provisionar infraestrutura
+terraform apply
+# Digite 'yes' quando solicitado
+# Aguarde ~15-20 minutos
+
+# Configurar kubectl
+aws eks update-kubeconfig --name cloudscript-eks --region us-east-1
+
+# Verificar cluster
+kubectl get nodes
+kubectl get pods -n kube-system
+```
+
+##  Arquitetura
+
+![Arquitetura AWS](docs/arquitetura.png)
+
+A infraestrutura criada contém:
+
+**Rede:**
+- 1 VPC (10.0.0.0/16)
+- 2 Subnets públicas (10.0.1.0/24, 10.0.2.0/24)
+- 2 Subnets privadas (10.0.10.0/24, 10.0.20.0/24)
+- 1 Internet Gateway
+- 1 NAT Gateway
+- Distribuição em 2 Availability Zones (us-east-1a, us-east-1b)
+
+**Compute:**
+- 1 EKS Cluster (Kubernetes 1.31)
+- 1 Managed Node Group
+- 2 nodes t3.medium (2 vCPUs, 4GB RAM cada)
+- Auto-scaling configurado (min: 1, max: 3, desired: 2)
+
+##  Decisões Técnicas
+
+### Por que usar módulos da comunidade?
+
+Escolhi usar os módulos `terraform-aws-modules` porque:
+- São amplamente testados e mantidos
+- Implementam boas práticas automaticamente
+- Economizam tempo de desenvolvimento
+- Reduzem chances de erro
+
+### Por que single NAT Gateway?
+
+Utilizei apenas 1 NAT Gateway para otimizar custos (~$32/mês economizados). Em produção, recomendo 1 NAT por AZ para alta disponibilidade.
+
+### Por que nodes em subnets privadas?
+
+Nodes ficam em subnets privadas por segurança - não estão expostos diretamente à internet. Eles acessam a internet apenas via NAT Gateway para downloads/updates.
+
+### Por que endpoint público do EKS?
+
+Deixei o endpoint público para facilitar acesso via kubectl do ambiente local. Em produção, seria privado + VPN.
+
+### Backend do Terraform
+
+Não configurei backend remoto (S3 + DynamoDB) para simplificar o setup inicial. Em um cenário real de produção, o backend remoto seria essencial para:
+- Compartilhar state entre o time
+- Lock de estado (prevenir conflitos)
+- Backup automático
+- Auditoria
+
+Configuração que seria usada:
+```hcl
+terraform {
+  backend "s3" {
+    bucket         = "empresa-terraform-state"
+    key            = "eks/terraform.tfstate"
+    region         = "us-east-1"
+    encrypt        = true
+    dynamodb_table = "terraform-state-lock"
+  }
+}
+```
+
+##  Custos Estimados
+
+**Importante:** Manter essa infraestrutura ativa custa aproximadamente **$180-190/mês**
+
+Breakdown:
+- EKS Control Plane: ~$73/mês
+- 2x EC2 t3.medium: ~$61/mês
+- NAT Gateway: ~$33/mês
+- EBS + Data Transfer: ~$15/mês
+
+**Importante:** Sempre execute `terraform destroy` após testes!
+
+##  Destruir Recursos
+
+Para evitar custos:
+```bash
+terraform destroy
+# Digite 'yes'
+# Aguarde ~10-15 minutos
+```
+
+Depois verifique manualmente no console AWS se algum recurso ficou órfão (Load Balancers, Elastic IPs, etc).
+
+## 🔧 Dificuldades Encontradas
+
+Durante o desenvolvimento encontrei alguns desafios:
+
+1. **Nome do node group muito longo** - AWS tem limite de 38 caracteres. Solução: encurtei os nomes das variáveis.
+
+2. **Versão 1.28 do Kubernetes descontinuada** - Versão inicial não estava mais disponível. Solução: atualizei para 1.31.
+
+3. **Warnings de depreciação** - Módulos da comunidade ainda usam recursos antigos. Não afeta funcionamento, mas em produção eu monitoraria para atualizar futuramente.
+
+##  Melhorias Futuras
+
+Pontos que implementaria em produção:
+
+**Segurança:**
+- Endpoint privado do EKS + VPN
+- IRSA (IAM Roles for Service Accounts)
+- Secrets Manager para credenciais
+- Network Policies no Kubernetes
+
+**Observabilidade:**
+- CloudWatch Container Insights
+- Prometheus + Grafana
+- Logging centralizado
+
+**Escalabilidade:**
+- Cluster Autoscaler
+- Spot Instances para economizar custos
+- Múltiplos node groups
+
+**Automação:**
+- Backend remoto (S3 + DynamoDB)
+- CI/CD com GitHub Actions
+- Validação automática (tflint, tfsec)
+- Ambientes separados (dev/staging/prod)
+
+##  Ferramentas de Apoio
+
+Durante o desenvolvimento deste projeto, utilizei **Claude (Anthropic)** como ferramenta de apoio para:
+
+- Explicações técnicas sobre conceitos de AWS e Terraform
+- Validação de decisões de arquitetura
+- Revisão de boas práticas de IaC
+- Debugging de erros encontrados durante o desenvolvimento
 
 
+##  Referências
 
-## 🎯 Objetivo do Desafio
-
-Criar uma infraestrutura básica na AWS, utilizando **Terraform ou Terragrunt**, capaz de provisionar:
-
-- Uma **VPC customizada**
-- Um **cluster Amazon EKS funcional**
-
-O foco do desafio **não é complexidade extrema**, mas sim:
-- Boas práticas
-- Organização
-- Clareza na implementação e documentação
-
-
-## 🧪 O que deve ser feito
-
-1. Faça um **fork** deste repositório  
-2. Implemente a infraestrutura solicitada via IaC
-3. Envie uma **Pull Request (PR)** contendo:
-
-   - Código Terraform funcional
-   - Um `README.md` explicando:
-     - Suas decisões técnicas
-     - Como o projeto foi estruturado
-     - Quais dificuldades encontrou
-   - Um **desenho/diagrama da arquitetura** (imagem ou link) explicando os serviços utilizados
-
-4. Faça **commits ao longo do processo** (evite apenas um commit final)
-
-> Queremos entender seu **raciocínio**, não apenas o resultado final 🙂
-
-## ⏱️ Tempo estimado
-
-Tempo estimado para execução: **3 a 5 horas**.
-
-## 🛠️ Requisitos Técnicos
-
-- AWS Provider
-- Uso de **modules** é bem-vindo (inclusive módulos públicos)
-- Código organizado, legível e reutilizável
-- Uso de **tags** nos recursos AWS
-
-## 🗄️ Estado do Terraform
-
-Não é obrigatório configurar backend remoto para o Terraform.  
-Caso não utilize, descreva no README como essa configuração seria feita em um ambiente real.
-
-## 🏗️ Infraestrutura mínima esperada
-
-### VPC
-- CIDR customizado
-- Subnets públicas e/ou privadas
-
-### Cluster EKS
-- Node Group (managed ou auto-managed)
-- Configuração básica para funcionamento do cluster
-
-## 📖 Documentação (README do candidato)
-
-No `README.md` do seu fork, inclua:
-
-- Visão geral da solução
-- Explicação da arquitetura
-- Como executar o Terraform (`init`, `plan`, `apply`)
-- Decisões técnicas tomadas
-- Pontos de melhoria identificados
+- [Terraform AWS Provider](https://registry.terraform.io/providers/hashicorp/aws/latest/docs)
+- [AWS EKS Best Practices](https://aws.github.io/aws-eks-best-practices/)
+- [Conventional Commits](https://www.conventionalcommits.org/)
 
 ---
 
-## 🧠 Para a entrevista
-
-Prepare anotações pessoais contendo:
-
-- Melhorias que você faria na infraestrutura
-- O que adicionaria em um cenário real de produção
-- Pontos relacionados a:
-  - Segurança
-  - Observabilidade
-  - Escalabilidade
-
-> ⚠️ **Não inclua essas anotações na Pull Request.**  
-> Elas serão discutidas durante a entrevista.
-
----
-
-## 📤 Entrega
-- Certifique-se de que a **Pull Request esteja aberta**
-
----
-
-## 💰 Custos de AWS
-
-Para a realização deste desafio, **não é necessário manter os recursos provisionados ativos**. A criação da infraestrutura pode ser realizada exclusivamente para fins de validação técnica, devendo os recursos ser removidos após a conclusão do teste.
-
-A **CloudScript Technology** não se responsabiliza, nem realiza reembolso, por quaisquer custos, tarifas ou encargos eventualmente gerados na conta AWS de titularidade do candidato durante a execução do desafio. Ao participar do processo seletivo, o candidato declara estar ciente e de acordo com estas condições.
-
-Recomenda-se que o candidato:
-- Utilize uma conta AWS pessoal ou destinada a testes
-- Execute `terraform destroy` ao finalizar a validação
-- Monitore o faturamento da AWS durante a execução
-
-
-## 📊 Critérios de Avaliação
-
-O desafio será avaliado com base em:
-
-- Organização e estrutura do código
-- Clareza e qualidade da documentação
-- Uso de boas práticas de IaC
-- Entendimento básico de AWS e EKS
-- Capacidade de justificar decisões técnicas
-
-## 🚫 Fora do escopo
-
-Os itens abaixo **não são obrigatórios** para este desafio:
-
-- Deploy de aplicações no EKS
-- Configuração de CI/CD
-- Observabilidade avançada
-- Hardening completo de segurança
-- Ambientes múltiplos (staging/produção)
-
-
-## 🔗 Referências
-
-Os links abaixo podem ser utilizados como apoio durante o desenvolvimento do desafio:
-
-https://conventionalcommits.org
-
-https://github.com/terraform-docs/terraform-docs
-
-https://developer.hashicorp.com/terraform/cli/commands/validate
-
-https://github.com/terraform-linters/tflint
-
-https://github.com/aquasecurity/tfsec
-
-https://terragrunt.gruntwork.io
-
-## 💬 Considerações finais
-
-Este desafio não é sobre acertar tudo, mas sobre mostrar seu processo de aprendizado, organização e comunicação técnica.
-
-Boa sorte e esperamos conversar com você em breve! 🚀
+Desenvolvido por Franck Patrick como parte do processo seletivo DevOps Júnior - CloudScript Technology
